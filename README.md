@@ -120,7 +120,8 @@ git status --short
 | 文档 | 内容 |
 | --- | --- |
 | [`docs/维护与发布流程.md`](docs/维护与发布流程.md) | 日常更新、备份、发新版本、回滚的完整流程与检查清单 |
-| [`DeckBuilder/README.md`](DeckBuilder/README.md) | 程序功能、安装、打包、目录结构、当前限制 |
+| [`DeckBuilder/README.md`](DeckBuilder/README.md) | 用户向说明：安装、每个页面做什么、常用操作、数据位置 |
+| [`DeckBuilder/DEVELOPMENT.md`](DeckBuilder/DEVELOPMENT.md) | 开发向说明：构建、测试、打包、同步、界面结构与实现细节 |
 | [`DeckBuilder/mod/README.md`](DeckBuilder/mod/README.md) | 同步插件的配置项（13 个键）与同步规则 |
 | [`DeckBuilder/THIRD_PARTY_NOTICES.md`](DeckBuilder/THIRD_PARTY_NOTICES.md) | 随程序分发的第三方组件许可 |
 
