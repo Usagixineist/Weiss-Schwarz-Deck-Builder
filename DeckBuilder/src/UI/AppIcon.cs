@@ -9,9 +9,10 @@ namespace WeissDeckBuilder.UI
     /// （资源管理器与任务栏读的是那一份）和托管资源，这里取托管那份给窗口用，
     /// 省得 dist 目录多带一个只给标题栏服务的文件。
     /// <para>
-    /// 图标是官方「Weiß Schwarz」鸢尾花徽标，白底黑标转成的深底银标，由
-    /// assets\make-icon.ps1 生成。取不到资源时返回 null，窗口退回系统默认图标，
-    /// 不影响启动——测试工程只编一部分 UI 文件，本来就没有这份资源。
+    /// 图标是官方「Weiß Schwarz」鸢尾花徽标重画的：圆角底板沿用原来的深蓝渐变 +
+    /// 淡蓝光晕 + 细蓝描边，只有中间的徽标改成左白右黑，由 assets\make-icon.ps1 生成。
+    /// 取不到资源时返回 null，窗口退回系统默认图标，不影响启动——测试工程只编一部分
+    /// UI 文件，本来就没有这份资源。
     /// </para>
     /// </summary>
     internal static class AppIcon

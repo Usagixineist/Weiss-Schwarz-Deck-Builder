@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    用官方「Weiß Schwarz」鸢尾花徽标生成程序图标（多尺寸 .ico + 预览图）。
+    用官方「Weiß Schwarz」鸢尾花徽标生成程序图标（多尺寸 .ico）。
 
 .DESCRIPTION
     ws-emblem.png 是官方媒体包里那张 180×180 的白色底 / 黑色徽标（en.ws-tcg.com 的
@@ -8,29 +8,37 @@
     alpha，再按 4 倍超采样重画到 1024px，因此 256 / 128 这些大尺寸边缘依旧干净，
     不会出现把小图放大后的糊边。
 
-    生成的东西：
-      WeissDeckBuilder.ico   16/20/24/32/40/48/64/96/128/256 十档，PNG 压缩
-      icon-1024.png          1024×1024 母版，方便以后改配色
-      icon-preview.png       浅色 / 深色桌面上各尺寸的效果对比图
+    配色只有一个版本，而且底板跟原来一样：圆角方形深蓝渐变 + 一圈淡蓝白光晕 + 细蓝描边。
+    改动的只有正中的鸢尾花徽标（魂点）——中轴左边全白、右边全黑，跟「Weiß Schwarz」
+    自己 logo 那条一刀两断的线一致，黑白两半压在蓝底上都还看得清轮廓。
 
-.PARAMETER Variant
-    Dark  = 深蓝底 + 银白徽标（默认，和程序自身的深色界面一致）
-    Light = 白底 + 黑徽标（官方 favicon 的原始配色）
+    默认只写 WeissDeckBuilder.ico，也就是 build.ps1 要用、发布包里唯一的图标；
+    -Master / -Preview 只是本地看效果用的临时图，不必提交。
 
 .PARAMETER Emblem
     徽标源图。默认用同目录下的 ws-emblem.png。
 
+.PARAMETER OutIco
+    输出的 ico 路径。默认覆盖同目录下的 WeissDeckBuilder.ico。
+
+.PARAMETER Master
+    额外写一张 1024×1024 的母版 icon-1024.png。
+
+.PARAMETER Preview
+    额外写一张深浅桌面上的各尺寸对照图 icon-preview.png。
+
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\assets\make-icon.ps1
+
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\assets\make-icon.ps1 -Preview
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Dark', 'Light')]
-    [string]$Variant = 'Dark',
     [string]$Emblem = '',
     [string]$OutIco = '',
-    [string]$OutMaster = '',
-    [string]$OutPreview = ''
+    [switch]$Master,
+    [switch]$Preview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,8 +50,6 @@ if (-not $here) {
 }
 if (-not $Emblem) { $Emblem = Join-Path $here 'ws-emblem.png' }
 if (-not $OutIco) { $OutIco = Join-Path $here 'WeissDeckBuilder.ico' }
-if (-not $OutMaster) { $OutMaster = Join-Path $here 'icon-1024.png' }
-if (-not $OutPreview) { $OutPreview = Join-Path $here 'icon-preview.png' }
 
 Add-Type -AssemblyName System.Drawing
 if (-not ('WsIcon.Maker' -as [type])) {
@@ -54,13 +60,16 @@ if (-not (Test-Path -LiteralPath $Emblem)) {
     throw "找不到徽标源图：$Emblem"
 }
 
-$dark = $Variant -eq 'Dark'
+[WsIcon.Maker]::WriteIco($Emblem, $OutIco)
+Write-Host ('图标   : ' + $OutIco + '  ' + (Get-Item -LiteralPath $OutIco).Length + ' bytes')
 
-[WsIcon.Maker]::WriteIco($Emblem, $OutIco, $dark)
-[WsIcon.Maker]::WriteMaster($Emblem, $OutMaster, $dark)
-[WsIcon.Maker]::WritePreview($Emblem, $OutPreview)
-
-Write-Host ('配色     : ' + $Variant)
-Write-Host ('图标     : ' + $OutIco + '  ' + (Get-Item -LiteralPath $OutIco).Length + ' bytes')
-Write-Host ('母版     : ' + $OutMaster)
-Write-Host ('对比图   : ' + $OutPreview)
+if ($Master) {
+    $masterPath = Join-Path $here 'icon-1024.png'
+    [WsIcon.Maker]::WriteMaster($Emblem, $masterPath)
+    Write-Host ('母版   : ' + $masterPath)
+}
+if ($Preview) {
+    $previewPath = Join-Path $here 'icon-preview.png'
+    [WsIcon.Maker]::WritePreview($Emblem, $previewPath)
+    Write-Host ('对比图 : ' + $previewPath)
+}

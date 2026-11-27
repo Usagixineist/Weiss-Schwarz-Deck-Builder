@@ -5,6 +5,7 @@
 .DESCRIPTION
     把运行所需的文件收进 staging（build\package\DeckBuilder），再压缩成一个 zip。
     压缩包解开后是 DeckBuilder\ 文件夹，整个丢进游戏目录即可，解压即用。
+    仓库里不放界面截图，README 也不引用图片，所以发布包里没有任何图片。
     extra\ 下的插件只带 plugin.txt 和 dll（-IncludeSource 才带源码）。
     绝不打包 data-root.txt、settings.txt、build\、tests\、日志和插件自己存的数据。
 
@@ -14,11 +15,11 @@
 .PARAMETER OutputPath
     输出 zip 路径。默认 dist\WeissDeckBuilder-<版本>.zip。
 
-.PARAMETER NoDocs
-    不包含 docs\ 截图（README 里的图片会显示不出来，一般不用）。
-
 .PARAMETER IncludeSource
     额外打包源码与测试（给想自己编译的人）。
+
+.PARAMETER NoPluginBuild
+    跳过默认插件（T表 / 禁限表）的重编，直接用 extra\ 里现有的 dll。
 
 .PARAMETER KeepStaging
     保留 build\package 下的 staging 目录，便于检查。
@@ -30,8 +31,8 @@
 param(
     [string]$Version = '',
     [string]$OutputPath = '',
-    [switch]$NoDocs,
     [switch]$IncludeSource,
+    [switch]$NoPluginBuild,
     [switch]$KeepStaging
 )
 
@@ -101,22 +102,24 @@ if ($missing.Count -gt 0) {
         "先运行 build.ps1 和 mod\build.ps1 生成程序与插件。")
 }
 
-if (-not $NoDocs) {
-    $docsDir = Join-Path $root 'docs'
-    if (Test-Path -LiteralPath $docsDir) {
-        $docsTarget = Join-Path $stage 'docs'
-        New-Item -ItemType Directory -Force -Path $docsTarget | Out-Null
-        Get-ChildItem -LiteralPath $docsDir -Filter '*.png' -File | ForEach-Object {
-            Copy-Item -LiteralPath $_.FullName -Destination $docsTarget -Force
-        }
-    }
-}
-
 # ---- 附加功能插件（extra\）----
 # 一个文件夹一个插件。运行只需要 plugin.txt 和清单里写的 dll，所以默认只带这两样：
 # TierList.txt 这类用户数据、*.log、*.bak-* 备份都不会进别人的压缩包，
 # 别人解压后看到的是干净的初始状态。-IncludeSource 才额外带上 .cs 和 build.ps1。
 $extraDir = Join-Path $root 'extra'
+
+# 默认插件：T表 / 禁限表随包分发，用户解压后打开程序就能看到这两个页面。
+# 打包前先重编一遍，保证包里 dll 和源码一致；编不出来就直接停，绝不让发布包缺插件。
+$defaultPlugins = @('banlist', 'tierlist')
+if (-not $NoPluginBuild) {
+    foreach ($name in $defaultPlugins) {
+        $pluginBuild = Join-Path $extraDir ($name + '\build.ps1')
+        if (-not (Test-Path -LiteralPath $pluginBuild)) { continue }
+        Write-Host ("重编插件 : " + $name)
+        & $pluginBuild
+    }
+}
+
 $extraPlugins = @()
 if (Test-Path -LiteralPath $extraDir) {
     foreach ($folder in (Get-ChildItem -LiteralPath $extraDir -Directory |
@@ -153,12 +156,16 @@ if (Test-Path -LiteralPath $extraDir) {
         $extraPlugins += $folder.Name
     }
 }
-if ($extraPlugins.Count -gt 0) {
-    Write-Host ("插件 : " + ($extraPlugins -join ', '))
+foreach ($name in $defaultPlugins) {
+    if ($extraPlugins -notcontains $name) {
+        throw ("缺少默认插件 " + $name + "：extra\" + $name +
+            " 里要有 plugin.txt 和编译好的 dll。`n" +
+            "先跑一次 extra\" + $name + "\build.ps1（打包时会自动跑），" +
+            "或者去掉 -NoPluginBuild 再打一次包。")
+    }
 }
-else {
-    Write-Warning "extra\ 下没有可打包的插件（需要 plugin.txt + dll 的文件夹）。"
-}
+
+Write-Host ("插件 : " + ($extraPlugins -join ', ') + "（默认插件：" + ($defaultPlugins -join ' / ') + "）")
 
 if ($IncludeSource) {
     Write-Host "源码 : 一并打包"
@@ -202,7 +209,7 @@ finally {
 }
 
 $forbidden = @('data-root.txt', 'settings.txt', 'TierList.txt',
-    'deck-sync-state.txt', '.bak-', '/build/', 'test-results.txt', '.log')
+    'deck-sync-state.txt', '.bak-', '/build/', '/docs/', 'test-results.txt', '.log')
 if (-not $IncludeSource) {
     $forbidden += '/tests/'
 }
@@ -223,14 +230,12 @@ if (-not ($names -contains 'DeckBuilder/dist/WeissDeckBuilder.exe')) {
 }
 $pluginEntries = @($names | Where-Object { $_ -like 'DeckBuilder/extra/*/plugin.txt' })
 if ($pluginEntries.Count -eq 0) {
-    Write-Warning "压缩包里没有 extra\ 插件：别人解压后看不到“T表 / 禁限表”。"
+    throw "压缩包里没有 extra\ 插件：别人解压后看不到「T表 / 禁限表」。"
 }
-else {
-    foreach ($pluginFolder in $extraPlugins) {
-        $prefix = 'DeckBuilder/extra/' + $pluginFolder + '/'
-        if (-not @($names | Where-Object { $_ -like ($prefix + '*.dll') }).Count) {
-            throw ("插件 " + $pluginFolder + " 没有带 dll：" + $prefix)
-        }
+foreach ($pluginFolder in $extraPlugins) {
+    $prefix = 'DeckBuilder/extra/' + $pluginFolder + '/'
+    if (-not @($names | Where-Object { $_ -like ($prefix + '*.dll') }).Count) {
+        throw ("插件 " + $pluginFolder + " 没有带 dll：" + $prefix)
     }
 }
 

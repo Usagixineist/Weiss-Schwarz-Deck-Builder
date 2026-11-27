@@ -12,14 +12,6 @@
 “我的收藏”复用同一套封面与卡表，用颜色和红色数量标签显示自己拥有的卡，并把数量保存在
 `StreamingAssets\MyCollocation`；第四个页面“编辑卡片”复用同一套封面与卡表来修改或添加卡片。
 
-![系列封面视图](docs/screenshot-level1.png)
-
-![卡牌列表与筛选栏](docs/screenshot-level2.png)
-
-![我的收藏：拥有的卡原色并带数量标签，未拥有为灰色](docs/screenshot-collection.png)
-
-![卡牌详情弹层](docs/screenshot-detail.png)
-
 ## 运行
 
 已编译程序：
@@ -136,17 +128,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\build.ps1 
 
 程序图标在 `DeckBuilder\assets\WeissDeckBuilder.ico`：`build.ps1` 用 `/win32icon` 把它烧进
 exe 的资源节（资源管理器、任务栏、快捷方式读的是这一份），再嵌一份托管资源给窗口标题栏用；
-文件缺失时构建只警告、不失败。图标是白色底 / 黑色鸢尾花的官方徽标（`assets\ws-emblem.png`）
-转成的深底银标，想换配色或换尺寸就重跑生成脚本：
+文件缺失时构建只警告、不失败。底板跟原来的图标一致（深蓝渐变 + 一圈淡蓝光晕 + 细蓝描边），
+改动的只有正中的徽标（魂点）：中轴左边全白、右边全黑，跟「Weiß Schwarz」自家 logo 那条
+一刀两断的线一致，16px 下黑白两半在蓝底上也分得清。想调配色或尺寸就重跑生成脚本：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\assets\make-icon.ps1
-# 白底黑标的原始配色：-Variant Light
 ```
 
-脚本会重写 `assets\WeissDeckBuilder.ico`（16 / 20 / 24 / 32 / 40 / 48 / 64 / 96 / 128 / 256 十档）、
-1024×1024 母版 `assets\icon-1024.png`，以及深浅桌面对照图 `assets\icon-preview.png`；重跑完再
-`build.ps1` 一次，exe 的图标才会更新。
+脚本只重写 `assets\WeissDeckBuilder.ico`（16 / 20 / 24 / 32 / 40 / 48 / 64 / 96 / 128 / 256
+十档，约 106 KB）；想用眼睛比对就加 `-Preview`，会额外写一张深浅桌面上的各尺寸对照图
+`assets\icon-preview.png`，`-Master` 则写 1024×1024 母版 `assets\icon-1024.png`——这两张是
+本地看效果用的草稿，不用提交。重跑完再 `build.ps1` 一次，exe 的图标才会更新。
 
 ## 测试
 
@@ -299,10 +292,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\profile-co
    首屏额外确认三件事：启动直接落在今日运势、点左上角 `Weiss Schwarz` / 窄栏 `WS` 能回到同一张当日卡片、
    切到浅色主题后吉凶与宜忌仍然清楚。
 
-截图只在“界面外观确实变了”时才重拍，而且只拍改动的那一级；逻辑、按键、数据、
-同步这类改动看 `run-tests.ps1` 的分组结果就够了——“按键会不会被某个子控件吞掉”
-已经由 `import` 组的弹层用例覆盖，不需要截屏或模拟点击。`docs/` 下的四张图只用于
-README 展示，不是测试产物。
+逻辑、按键、数据、同步这类改动看 `run-tests.ps1` 的分组结果就够了——“按键会不会被
+某个子控件吞掉”已经由 `import` 组的弹层用例覆盖，不需要截屏或模拟点击。仓库里也不放
+界面截图，README 里不引用任何图片。
 
 运行时每个弹层只截一次屏（打开前 `CaptureDetailBackdrop` 抓一次画面做暗化背景，
 翻卡、翻页都复用这张图），所以正常使用不会反复抓屏。
@@ -567,14 +559,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\package.ps1
 ```
 
 - 版本号取自 `DeckBuilder\version.txt`（也可以用 `-Version 1.2.3` 覆盖）；
-- 产物：`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 5.7 MB）；
+- 产物：`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 0.7 MB / 700 KB）；
+- T表（`extra\tierlist`）和禁限表（`extra\banlist`）是**默认插件**：打包前脚本会先跑一遍各自的
+  `build.ps1` 重编 dll，缺 `plugin.txt` 或 dll 直接报错停下，所以包里一定带着这两个插件。用户
+  解压后打开程序就能看到「T表 / 禁限表」，不用再单独安装；
+- 每个插件只带 `plugin.txt` + dll（加 `-IncludeSource` 才带 `.cs` 和 `build.ps1`）；
 - 压缩包里只有一个 `DeckBuilder\` 文件夹：`README.md`、`THIRD_PARTY_NOTICES.md`、`install.ps1`、
-  `安装.cmd`、`docs\`、`dist\`（exe + `SharpCompress.dll`）、`mod\plugin\WeissSchwarzDeckSync.dll`
-  和 `extra\`（内置 T表 / 禁限表，每个插件只带 `plugin.txt` + dll），解压即用，不需要单独装依赖；
+  `安装.cmd`、`dist\`（exe + `SharpCompress.dll`）、`mod\plugin\WeissSchwarzDeckSync.dll`
+  和 `extra\`（默认插件），解压即用，不需要单独装依赖；包里不带任何图片；
 - 打包脚本自己会校验：绝不会带上 `data-root.txt`、`settings.txt`、`build\`、`tests\`、日志、`*.bak-*`
   和插件自己存的数据（例如 `extra\tierlist\TierList.txt`）；
-- `-IncludeSource` 额外打包源码与测试，`-NoDocs` 去掉截图，`-KeepStaging` 保留
-  `build\package\` 方便核对。
+- `-IncludeSource` 额外打包源码与测试，`-NoPluginBuild` 跳过默认插件重编
+  （dll 已是最新时），`-KeepStaging` 保留 `build\package\` 方便核对。
 
 ## 目录结构
 
@@ -588,10 +584,10 @@ DeckBuilder/
   同步到仓库.cmd            sync-to-repo.ps1 的双击入口
   package.ps1               生成 dist\WeissDeckBuilder-<版本>.zip
   version.txt               版本号（package.ps1 读这里）
-  assets/                   程序图标与生成脚本：ws-emblem.png（官方鸢尾花徽标原图）、make-icon.ps1 + icon-maker.cs（生成器）、WeissDeckBuilder.ico / icon-1024.png / icon-preview.png（生成结果）
+  assets/                   程序图标：ws-emblem.png（官方鸢尾花徽标原图）、make-icon.ps1 + icon-maker.cs（生成器）、WeissDeckBuilder.ico（最终图标，build.ps1 烧进 exe）
   settings.txt              界面主题与触发名称（首次保存时生成；本机设置，不进仓库和发布包）
   extras.log                插件加载失败 / 清单警告的日志（出现失败时才生成；同样不进仓库和发布包）
-  extra/                    附加功能插件，一个文件夹一个插件（模板、备份文件夹以 _ 开头即被忽略）
+  extra/                    附加功能插件，一个文件夹一个插件（tierlist = T表、banlist = 禁限表随包分发；模板、备份文件夹以 _ 开头即被忽略）
   THIRD_PARTY_NOTICES.md    随程序分发的第三方组件许可
   lib/
     SharpCompress.dll       RAR / 7z 解包（MIT，见 THIRD_PARTY_NOTICES.md）
@@ -605,7 +601,6 @@ DeckBuilder/
     Program.cs
   tests/                    SmokeTests 源码（dist/、test-results.txt 由 run-tests.ps1 生成）
     fixtures/               ZIP / RAR / 7z 卡表压缩包测试样本
-  docs/                     界面截图（系列、卡表、收藏、详情）
   build/                    编译响应文件与日志（build.rsp、build.log，构建时重新生成）
   dist/                     WeissDeckBuilder.exe、SharpCompress.dll、THIRD_PARTY_NOTICES.md
   mod/                      和游戏卡组库双向同步的 BepInEx 插件

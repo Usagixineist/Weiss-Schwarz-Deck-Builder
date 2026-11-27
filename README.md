@@ -8,10 +8,6 @@
 | **WeissSchwarzDeckSync** | BepInEx 插件，把 DeckBuilder 保存的卡组和游戏内卡组库（注册表 PlayerPrefs）双向同步 | 源码 `DeckBuilder\mod\`，DLL `BepInEx\plugins\WeissSchwarzDeckSync\`，配置 `BepInEx\config\ws.deckbuilder.decksync.cfg` |
 | **WeissSchwarzSkin** | 界面/皮肤增强 BepInEx 插件（本仓库只提供编译产物与示例皮肤） | `BepInEx\plugins\WeissSchwarzSkin\` |
 
-![系列封面视图](DeckBuilder/docs/screenshot-level1.png)
-
-![我的收藏](DeckBuilder/docs/screenshot-collection.png)
-
 ## 快速开始
 
 1. 取发布包 `WeissDeckBuilder-<版本>.zip`（GitHub Releases，或自己用 `DeckBuilder\package.ps1` 打一个）；
@@ -89,8 +85,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\package.ps1
 ```
 
 版本号读 `DeckBuilder\version.txt`（也可 `-Version 1.2.3` 覆盖），产物是
-`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 5.6 MB）：解开就是一个 `DeckBuilder\`
-文件夹，丢进游戏目录即可，里面已经带好 exe、`SharpCompress.dll`、插件 DLL、安装脚本和截图。
+`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 0.7 MB）：解开就是一个 `DeckBuilder\`
+文件夹，丢进游戏目录即可，里面已经带好 exe、`SharpCompress.dll`、插件 DLL 和安装脚本，不含任何截图。
 打包脚本会自检，绝不会把 `data-root.txt`、`build\`、`tests\`、日志或 `*.bak-*` 塞进去。
 
 ## 维护：这个仓库是游戏目录的一份副本
