@@ -6,7 +6,8 @@
     把运行所需的文件收进 staging（build\package\DeckBuilder），再压缩成一个 zip。
     压缩包解开后是 DeckBuilder\ 文件夹，整个丢进游戏目录即可，解压即用。
     仓库里不放界面截图，README 也不引用图片，所以发布包里没有任何图片。
-    extra\ 下的插件只带 plugin.txt 和 dll（-IncludeSource 才带源码）。
+    extra\ 下只打包默认插件（T表 / 禁限表）：只带 plugin.txt 和 dll（-IncludeSource 才带源码）。
+    演练场这类非默认插件不随包分发，需要的人自己把整个文件夹拷进 DeckBuilder\extra\。
     绝不打包 data-root.txt、settings.txt、build\、tests\、日志和插件自己存的数据。
 
 .PARAMETER Version
@@ -106,6 +107,9 @@ if ($missing.Count -gt 0) {
 # 一个文件夹一个插件。运行只需要 plugin.txt 和清单里写的 dll，所以默认只带这两样：
 # TierList.txt 这类用户数据、*.log、*.bak-* 备份都不会进别人的压缩包，
 # 别人解压后看到的是干净的初始状态。-IncludeSource 才额外带上 .cs 和 build.ps1。
+#
+# 只打包 $defaultPlugins 名单里的插件，别的插件（演练场 sandbox、以后新加的）一律不进包：
+# 它们在游戏目录里该怎么用还怎么用，但发布包只留「T表 / 禁限表」两个默认插件。
 $extraDir = Join-Path $root 'extra'
 
 # 默认插件：T表 / 禁限表随包分发，用户解压后打开程序就能看到这两个页面。
@@ -121,10 +125,18 @@ if (-not $NoPluginBuild) {
 }
 
 $extraPlugins = @()
+$skippedPlugins = @()
 if (Test-Path -LiteralPath $extraDir) {
     foreach ($folder in (Get-ChildItem -LiteralPath $extraDir -Directory |
         Sort-Object Name)) {
         if ($folder.Name.StartsWith('_')) { continue }
+
+        # 名单之外的插件（演练场、以后新加的）只留在游戏目录，绝不进发布包；
+        # 这样本地编过、调试过的插件不会被顺手带到别人下载的压缩包里。
+        if ($defaultPlugins -notcontains $folder.Name) {
+            $skippedPlugins += $folder.Name
+            continue
+        }
 
         $manifest = Join-Path $folder.FullName 'plugin.txt'
         if (-not (Test-Path -LiteralPath $manifest)) { continue }
@@ -166,6 +178,9 @@ foreach ($name in $defaultPlugins) {
 }
 
 Write-Host ("插件 : " + ($extraPlugins -join ', ') + "（默认插件：" + ($defaultPlugins -join ' / ') + "）")
+if ($skippedPlugins.Count -gt 0) {
+    Write-Host ("不打包 : " + ($skippedPlugins -join ', ') + "（非默认插件，只留在游戏目录）")
+}
 
 if ($IncludeSource) {
     Write-Host "源码 : 一并打包"
@@ -231,6 +246,14 @@ if (-not ($names -contains 'DeckBuilder/dist/WeissDeckBuilder.exe')) {
 $pluginEntries = @($names | Where-Object { $_ -like 'DeckBuilder/extra/*/plugin.txt' })
 if ($pluginEntries.Count -eq 0) {
     throw "压缩包里没有 extra\ 插件：别人解压后看不到「T表 / 禁限表」。"
+}
+$extraFolders = @($names | Where-Object { $_ -like 'DeckBuilder/extra/*/*' } |
+    ForEach-Object { ($_ -split '/')[2] } | Sort-Object -Unique)
+$strayPlugins = @($extraFolders | Where-Object { $defaultPlugins -notcontains $_ })
+if ($strayPlugins.Count -gt 0) {
+    throw ("压缩包里混进了非默认插件：" + ($strayPlugins -join ', ') +
+        "`n发布包只带 " + ($defaultPlugins -join ' / ') +
+        "；要分发别的插件请走单独的安装包，别塞进主程序 zip。")
 }
 foreach ($pluginFolder in $extraPlugins) {
     $prefix = 'DeckBuilder/extra/' + $pluginFolder + '/'

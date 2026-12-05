@@ -567,10 +567,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\package.ps1
 
 - 版本号取自 `DeckBuilder\version.txt`（也可以用 `-Version 1.2.3` 覆盖）；
 - 产物：`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 0.7 MB / 700 KB）；
-- T表（`extra\tierlist`）和禁限表（`extra\banlist`）是**默认插件**：打包前脚本会先跑一遍各自的
-  `build.ps1` 重编 dll，缺 `plugin.txt` 或 dll 直接报错停下，所以包里一定带着这两个插件。用户
-  解压后打开程序就能看到「T表 / 禁限表」，不用再单独安装；
-- 每个插件只带 `plugin.txt` + dll（加 `-IncludeSource` 才带 `.cs` 和 `build.ps1`）；
+- T表（`extra\tierlist`）和禁限表（`extra\banlist`）是**默认插件**，也是**唯一进包的两个插件**：
+  打包前脚本会先跑一遍各自的 `build.ps1` 重编 dll，缺 `plugin.txt` 或 dll 直接报错停下，所以包里
+  一定带着这两个插件。用户解压后打开程序就能看到「T表 / 禁限表」，不用再单独安装；
+- 打包只认 `package.ps1` 里的 `$defaultPlugins`（`banlist` / `tierlist`）：`extra\` 下其他插件
+  （演练场 `extra\sandbox`，以及以后新加的）一律不进包，脚本会打印「不打包 : …」，打包完还会复查
+  压缩包，混进非默认插件直接报错。要分发别的插件请单独给安装包；
+- 每个进包的插件只带 `plugin.txt` + dll（加 `-IncludeSource` 才带 `.cs` 和 `build.ps1`）；
 - 压缩包里只有一个 `DeckBuilder\` 文件夹：`README.md`（用户向说明）、`THIRD_PARTY_NOTICES.md`、`install.ps1`、
   `安装.cmd`、`dist\`（exe + `SharpCompress.dll`）、`mod\plugin\WeissSchwarzDeckSync.dll`
   和 `extra\`（默认插件），解压即用，不需要单独装依赖；包里不带任何图片，也不带本文件
@@ -597,7 +600,7 @@ DeckBuilder/
   assets/                   程序图标：ws-emblem.png（官方鸢尾花徽标原图）、make-icon.ps1 + icon-maker.cs（生成器）、WeissDeckBuilder.ico（最终图标，build.ps1 烧进 exe）
   settings.txt              界面主题与触发名称（首次保存时生成；本机设置，不进仓库和发布包）
   extras.log                插件加载失败 / 清单警告的日志（出现失败时才生成；同样不进仓库和发布包）
-  extra/                    附加功能插件，一个文件夹一个插件（tierlist = T表、banlist = 禁限表随包分发；模板、备份文件夹以 _ 开头即被忽略）
+  extra/                    附加功能插件，一个文件夹一个插件（tierlist = T表、banlist = 禁限表随包分发；sandbox = 演练场等非默认插件只留本机、不进发布包；模板、备份文件夹以 _ 开头即被忽略）
   THIRD_PARTY_NOTICES.md    随程序分发的第三方组件许可
   lib/
     SharpCompress.dll       RAR / 7z 解包（MIT，见 THIRD_PARTY_NOTICES.md）
