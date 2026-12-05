@@ -6,11 +6,12 @@ using WeissDeckBuilder.Models;
 namespace WeissDeckBuilder.Data
 {
     /// <summary>
-    /// Picks the random card shown on the landing page. The date seeds both
-    /// the series and the card inside it, so the same day always produces the
-    /// same card without a settings file. Alternate artworks are ordinary
-    /// clones inside <see cref="SeriesDefinition.EnumerateCards"/>, so they
-    /// take part in the draw just like the base card.
+    /// Picks the random card shown on the landing page. The date and the
+    /// current device seed both the series and the card inside it, so the same
+    /// day on one device always produces the same card without a settings
+    /// file, while another device draws its own. Alternate artworks are
+    /// ordinary clones inside <see cref="SeriesDefinition.EnumerateCards"/>,
+    /// so they take part in the draw just like the base card.
     /// </summary>
     public static class DailyCardPicker
     {
@@ -22,6 +23,17 @@ namespace WeissDeckBuilder.Data
 
         public static WeissCard Pick(CardDatabase database, DateTime date)
         {
+            return Pick(database, date, DeviceSeed.Value);
+        }
+
+        /// <summary>
+        /// Picks with one explicit device token. The landing page passes
+        /// <see cref="DeviceSeed.Value"/>; the overload keeps the date + device
+        /// seed testable without reading the real machine.
+        /// </summary>
+        public static WeissCard Pick(CardDatabase database, DateTime date,
+            int deviceSeed)
+        {
             if (database == null)
                 return null;
 
@@ -29,7 +41,7 @@ namespace WeissDeckBuilder.Data
             if (names == null || names.Count == 0)
                 return null;
 
-            var random = new Random(DailySeed.ForDate(date, SeedSalt));
+            var random = new Random(DailySeed.ForDate(date, SeedSalt, deviceSeed));
             var attempted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var candidates = new List<WeissCard>();
             WeissCard fallback = null;

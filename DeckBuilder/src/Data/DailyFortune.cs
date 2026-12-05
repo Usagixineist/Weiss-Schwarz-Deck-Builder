@@ -36,14 +36,25 @@ namespace WeissDeckBuilder.Data
     }
 
     /// <summary>
-    /// A small, process-independent hash of a calendar date. Random's default
-    /// seed is time based, and string.GetHashCode is randomised per process;
-    /// both would change the daily card and fortune between launches. Hashing
-    /// year/month/day ourselves keeps every launch on the same day identical.
+    /// A small, process-independent hash of a calendar date and the current
+    /// device. Random's default seed is time based, and string.GetHashCode is
+    /// randomised per process; both would change the daily card and fortune
+    /// between launches. Hashing year/month/day ourselves keeps every launch
+    /// on the same day identical, and <see cref="DeviceSeed"/> keeps different
+    /// computers (and Windows accounts) from showing the same draw.
     /// </summary>
     internal static class DailySeed
     {
         public static int ForDate(DateTime date, int salt)
+        {
+            return ForDate(date, salt, DeviceSeed.Value);
+        }
+
+        /// <summary>
+        /// Same seed for one date + device pair. Exposed so the tests (and a
+        /// device picker) can pin the token instead of the real machine.
+        /// </summary>
+        public static int ForDate(DateTime date, int salt, int deviceSeed)
         {
             DateTime day = date.Date;
             unchecked
@@ -51,8 +62,11 @@ namespace WeissDeckBuilder.Data
                 uint hash = (uint)(day.Year * 10000 +
                     day.Month * 100 + day.Day);
                 hash ^= (uint)salt + 0x9E3779B9u;
-                hash = (hash ^ (hash >> 16)) * 0x85EBCA6Bu;
-                hash = (hash ^ (hash >> 13)) * 0xC2B2AE35u;
+                hash ^= (uint)deviceSeed * 0x27D4EB2Fu;
+                hash ^= hash >> 16;
+                hash *= 0x85EBCA6Bu;
+                hash ^= hash >> 13;
+                hash *= 0xC2B2AE35u;
                 hash ^= hash >> 16;
                 return (int)(hash & 0x7FFFFFFFu);
             }
@@ -60,9 +74,10 @@ namespace WeissDeckBuilder.Data
     }
 
     /// <summary>
-    /// Builds the landing page's daily fortune from the local date. There is no
-    /// network call and nothing is stored: asking twice for the same day gives
-    /// the same score, level and tags.
+    /// Builds the landing page's daily fortune from the local date and the
+    /// current device. There is no network call and nothing is stored: asking
+    /// twice for the same day on the same device gives the same score, level
+    /// and tags, while another device draws its own result.
     /// </summary>
     public static class DailyFortune
     {
@@ -80,8 +95,18 @@ namespace WeissDeckBuilder.Data
 
         public static FortuneReport ForDate(DateTime date)
         {
+            return ForDate(date, DeviceSeed.Value);
+        }
+
+        /// <summary>
+        /// Draws the report for one explicit device token. The landing page
+        /// passes <see cref="DeviceSeed.Value"/>; the overload exists so the
+        /// device mixing can be covered without depending on the test machine.
+        /// </summary>
+        public static FortuneReport ForDate(DateTime date, int deviceSeed)
+        {
             DateTime day = date.Date;
-            var random = new Random(DailySeed.ForDate(day, 0x51F0));
+            var random = new Random(DailySeed.ForDate(day, 0x51F0, deviceSeed));
             int score = random.Next(101);
             string level = LevelForScore(score);
             List<string> good = PickTags(GoodTags, random, 2);

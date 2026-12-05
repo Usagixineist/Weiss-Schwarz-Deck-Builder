@@ -6921,9 +6921,9 @@ internal static class SmokeTests
     }
 
     /// <summary>
-    /// 今日运势 is generated from the local date only: no network, no settings
-    /// file. These checks pin the same-day behaviour, the score bands and the
-    /// two distinct 宜 / 忌 tags the page renders.
+    /// 今日运势 is generated from the local date and the current device: no
+    /// network, no settings file. These checks pin the same-day behaviour, the
+    /// score bands, the two distinct 宜 / 忌 tags and the per-device mixing.
     /// </summary>
     private static void TestDailyFortune()
     {
@@ -6938,6 +6938,34 @@ internal static class SmokeTests
             first.Bad.SequenceEqual(again.Bad),
             string.Format("{0}/{1} vs {2}/{3}", first.Score, first.Level,
                 again.Score, again.Level));
+
+        const int DeviceA = 0x10203040;
+        const int DeviceB = 0x50607080;
+        FortuneReport deviceA = DailyFortune.ForDate(day, DeviceA);
+        FortuneReport deviceAAgain = DailyFortune.ForDate(day.AddHours(18),
+            DeviceA);
+        Check("home fortune same device is stable",
+            deviceA.Score == deviceAAgain.Score &&
+            string.Equals(deviceA.Level, deviceAAgain.Level,
+                StringComparison.Ordinal) &&
+            deviceA.Good.SequenceEqual(deviceAAgain.Good) &&
+            deviceA.Bad.SequenceEqual(deviceAAgain.Bad),
+            string.Format("{0}/{1} vs {2}/{3}", deviceA.Score, deviceA.Level,
+                deviceAAgain.Score, deviceAAgain.Level));
+
+        FortuneReport deviceB = DailyFortune.ForDate(day, DeviceB);
+        Check("home fortune differs between devices",
+            deviceA.Score != deviceB.Score ||
+            !deviceA.Good.SequenceEqual(deviceB.Good) ||
+            !deviceA.Bad.SequenceEqual(deviceB.Bad),
+            string.Format("{0}/{1} vs {2}/{3}", deviceA.Score, deviceA.Level,
+                deviceB.Score, deviceB.Level));
+
+        Check("daily seed mixes the device",
+            DailySeed.ForDate(day, 0x51F0, DeviceA) !=
+            DailySeed.ForDate(day, 0x51F0, DeviceB),
+            DailySeed.ForDate(day, 0x51F0, DeviceA) + " vs " +
+            DailySeed.ForDate(day, 0x51F0, DeviceB));
 
         Check("home fortune score is 0-100",
             first.Score >= 0 && first.Score <= 100,
@@ -7014,6 +7042,29 @@ internal static class SmokeTests
             !string.IsNullOrEmpty(first.ImagePath) &&
             File.Exists(first.ImagePath),
             first.ImagePath ?? "null");
+
+        const int DeviceA = 0x10203040;
+        const int DeviceB = 0x50607080;
+        WeissCard deviceA = DailyCardPicker.Pick(database, day, DeviceA);
+        WeissCard deviceAAgain = DailyCardPicker.Pick(database, day, DeviceA);
+        Check("home daily card same device is stable",
+            deviceA != null && deviceAAgain != null &&
+            string.Equals(deviceA.Id, deviceAAgain.Id, StringComparison.Ordinal),
+            deviceAAgain == null ? "null" : deviceAAgain.Id);
+
+        WeissCard deviceB = DailyCardPicker.Pick(database, day, DeviceB);
+        Check("home daily card differs between devices",
+            deviceA != null && deviceB != null &&
+            !string.Equals(deviceA.Id, deviceB.Id, StringComparison.Ordinal),
+            (deviceA == null ? "null" : deviceA.Id) + " vs " +
+            (deviceB == null ? "null" : deviceB.Id));
+
+        WeissCard devicePick = DailyCardPicker.Pick(database, day,
+            DeviceSeed.Value);
+        Check("home daily card uses the device seed",
+            devicePick != null && first != null &&
+            string.Equals(devicePick.Id, first.Id, StringComparison.Ordinal),
+            devicePick == null ? "null" : devicePick.Id);
     }
 
     private static void Check(string name, bool condition, string detail = null)

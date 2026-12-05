@@ -45,8 +45,8 @@ namespace WeissDeckBuilder.UI
         private Timer _homeDayTimer;
 
         /// <summary>
-        /// The landing page: one deterministic card on the left and the daily
-        /// 吉凶 / 今日人品 / 宜忌 panel on the right. It is built once with the
+        /// The landing page: one card and one 吉凶 / 今日人品 / 宜忌 panel that
+        /// stay the same for the day on this device. It is built once with the
         /// other content pages and only its labels change afterwards.
         /// </summary>
         private Panel BuildHomePage()
@@ -91,7 +91,7 @@ namespace WeissDeckBuilder.UI
             // The footer belongs to the same centred stack as the title, so
             // tall windows do not leave it pinned against the bottom edge.
             _homeFooter = new Label();
-            _homeFooter.Text = "同一天固定 · 跨天自动刷新";
+            _homeFooter.Text = "同一天固定 · 跨天自动刷新 · 每台设备独立";
             _homeFooter.Dock = DockStyle.Fill;
             _homeFooter.ForeColor = AppTheme.TextMuted;
             _homeFooter.Font = new Font("Microsoft YaHei UI", 8.5F,
