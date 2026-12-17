@@ -1,0 +1,8 @@
+# 禁限表：读取 StreamingAssets\Banlist.txt，按系列把禁 / 限 / 选 的卡摆成一面卡图墙。
+# 默认插件：发布包里已经放在 DeckBuilder\extra\ 下，解压就能用，不需要手动安装。
+# 改完 .cs 后在当前目录跑一次 build.ps1 重新生成 BanlistPlugin.dll（package.ps1 打包时也会自动重编）。
+name=禁限表
+description=读取 Banlist.txt，按系列一行把禁限卡铺成卡图墙，选拔卡一组一个框，点卡看详情
+version=1.4
+order=10
+assembly=BanlistPlugin.dll

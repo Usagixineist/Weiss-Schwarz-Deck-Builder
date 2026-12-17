@@ -109,8 +109,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-from-game.ps1
 git status --short
 ```
 
-同步只复制源码、脚本、配置和插件 DLL；`build\`、`dist\`、`tests\dist\`、`mod\plugin\`、
-`deck-sync-state.txt`、`dumps\` 一律跳过，所以仓库里不会出现构建垃圾或本机路径。
+同步只复制源码、脚本、配置和插件 DLL；默认插件 `extra\banlist`、`extra\tierlist` 只同步
+源码（`.cs`、`plugin.txt`、`build.ps1`），插件 DLL、`TierList.txt`、图片与 `extra\` 下其他插件跳过；
+`build\`、`dist\`、`tests\dist\`、`mod\plugin\`、`deck-sync-state.txt`、`dumps\` 一律跳过，
+所以仓库里不会出现构建垃圾或本机路径。
 
 改完怎么提交、平时怎么备份、怎么发新版本（打 tag + GitHub Release 上传 zip），
 见 [`docs/维护与发布流程.md`](docs/维护与发布流程.md)（含逐条命令和检查清单）。

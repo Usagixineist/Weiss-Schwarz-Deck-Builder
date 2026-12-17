@@ -7,7 +7,15 @@
 /DeckBuilder/mod/build/
 
 # ---------- 附加功能插件（本机安装，一个文件夹一个插件） ----------
-/DeckBuilder/extra/
+# 默认插件（T表 / 禁限表）只跟踪源码（.cs、plugin.txt、build.ps1）；
+# 运行产物（DLL）、用户数据（TierList.txt）、图片与其他插件一律不进仓库。
+/DeckBuilder/extra/*
+!/DeckBuilder/extra/banlist/
+!/DeckBuilder/extra/tierlist/
+/DeckBuilder/extra/banlist/*.dll
+/DeckBuilder/extra/tierlist/*.dll
+/DeckBuilder/extra/tierlist/TierList.txt
+/DeckBuilder/extra/tierlist/*.png
 /DeckBuilder/extras.log
 
 # ---------- BepInEx 运行时数据 ----------

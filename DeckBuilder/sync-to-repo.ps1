@@ -166,6 +166,21 @@ else {
             Fail ('robocopy 失败：' + $source + '（exit ' + $LASTEXITCODE + '）')
         }
     }
+    # extra 下只同步两个默认插件的源码
+    $pluginFlags = @('/E', '/XJ', '/NFL', '/NDL', '/NJH', '/NJS', '/NP',
+        '/XF', '*.dll', 'TierList.txt', '*.png', '*.log', '*.bak-*')
+    if ($DryRun) { $pluginFlags += '/L' }
+    foreach ($pluginName in @('banlist', 'tierlist')) {
+        $source = Join-Path (Join-Path $GameRoot 'DeckBuilder\extra') $pluginName
+        if (-not (Test-Path -LiteralPath $source)) { continue }
+        $target = Join-Path (Join-Path $RepoRoot 'DeckBuilder\extra') $pluginName
+        Write-Host ('同步 ' + $source + '  ->  ' + $target)
+        robocopy $source $target @pluginFlags | Out-Null
+        if ($LASTEXITCODE -ge 8) {
+            Fail ('robocopy 失败：' + $source + '（exit ' + $LASTEXITCODE + '）')
+        }
+    }
+
 }
 
 if ($DryRun) {

@@ -1,0 +1,8 @@
+# T表：把卡图拖进 6/5/4/3/2/1 等级行，卡图裁成正方形、从最上方裁切，右下角带作品缩写说明。
+# 默认插件：发布包里已经放在 DeckBuilder\extra\ 下，解压就能用，不需要手动安装。
+# 改完 .cs 后在当前目录跑一次 build.ps1 重新生成 TierListPlugin.dll（package.ps1 打包时也会自动重编）。
+name=T表
+description=卡图拖拽排 T 表：标题直接输入，页面内从卡表挑卡、整张卡 2px 平铺、双击连续加入，可导出 PNG
+version=1.6
+order=20
+assembly=TierListPlugin.dll

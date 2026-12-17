@@ -182,6 +182,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\run-tests.
 | `collection` | 我的收藏：卡包数量文件的读写、排序与统计 | 否 |
 | `glossary` | 触发名称术语表：默认名、读写与三个解析入口 | 否 |
 | `extras` | 附加功能：plugin.txt 清单与 extra 目录扫描 | 否 |
+| `effectdict` | 效果词典：内嵌数据的解析、检索与模板关联 | 否 |
 | `theme` | 外观：界面设置文件与配色映射 | 否 |
 | `home` | 今日运势：同一天固定的吉凶、宜忌与每日卡片 | 是 |
 | `cardedit` | 编辑卡片：卡块生成、写回与编辑器 | 否 |
@@ -200,10 +201,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\profile-lo
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\profile-compare.ps1 -Runs 3
 ```
 
-当前结果：**793 项通过，0 项失败**（`-Group import` 20 项、`-Group export` 22 项，
+当前结果：**835 项通过，0 项失败**（`-Group import` 20 项、`-Group export` 22 项，
 `-Group cardpack` 为 45 项，`-Group collection` 为 17 项，`-Group glossary` 为 23 项，
 `-Group theme` 为 29 项，`-Group home` 为 13 项，`-Group cardedit` 为 169 项，
-`-Group packindex` 为 15 项，`-Group extras` 为 21 项，`-Group launcher` 为 10 项）。
+`-Group packindex` 为 15 项，`-Group extras` 为 21 项，`-Group effectdict` 为 31 项，
+`-Group launcher` 为 10 项）。
 测试报告写入 `DeckBuilder\tests\test-results.txt`。
 
 新增功能时在 `BuildGroups()` 里加一组（或挂到已有组），只写这块的断言，改完跑
@@ -453,6 +455,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeckBuilder\profile-co
 - `IExtraHost` 是插件能拿到的全部东西：`Info`（自己的清单）、`Owner`（主窗口）、`DataRoot`（`StreamingAssets`）、`Database`（只读卡表）、`Glossary`（触发名称表）、`Theme`（当前配色）、`LogPath`、`LoadDecks()`（重新读一遍卡组）、`ReloadDeckLibrary()`（让已经打开的卡组页刷新）、`ShowCard()`（按卡号打开主程序的卡片详情层）、`Log` / `ShowMessage` / `ShowError`，以及换主题时触发的 `ThemeChanged`。`AppTheme` 也是公开类型，插件自绘的颜色在 `ThemeChanged` 里重新取一次再 `Invalidate` 即可跟着深色 / 浅色走。
 - 插件的异常一律由主程序接住：`plugin.txt` 有错、程序集加载失败、找不到入口类型、`CreateContent` 抛异常或返回 `null`，这一行都会带“（加载失败）”留在列表里，点开是一页错误说明（原因 + 文件夹 + `打开插件目录` / `打开日志` / `重新扫描` 三个按钮），详细原因同时写进 `DeckBuilder\extras.log`（与 `dist` 同级，带时间戳，只在失败或警告时才生成）。一个插件坏掉不影响其他插件，也不影响主程序。
 - 装插件：把文件夹整个复制进 `extra`，点底部的 `重新扫描` 就能看到，不用重启；卸载就是删掉那个文件夹。程序运行时 dll 已被 `LoadFrom` 占用，替换 / 升级 dll 必须关掉程序再换——`重新扫描` 只负责发现新文件夹，已经在列表里的插件不会重新加载。
+- 非默认插件示例：效果词典（`extra\effectdict`）把 `HansZC/ws-effect-to-code`（MIT）的 DSL 文档解析成内嵌数据，提供离线搜索、分类筛选、代码复制与模板关联；数据由 `tools\build-data.ps1` 生成、构建时用 `/resource:` 嵌入 DLL。源码结构、数据格式与测试见 `extra\effectdict\DEVELOPMENT.md`。
 
 ### 图片加载
 
@@ -543,7 +546,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\mod\build.ps1
 它实际调用同目录的 `sync-to-repo.ps1`，规则与仓库里的 `tools\sync-from-game.ps1` 完全一致：
 复制 `DeckBuilder`、`BepInEx\plugins`、`BepInEx\config` 三棵树，跳过 `build`、`dist`、
 `tests\dist`、`mod\plugin`、`dumps`、`test-results.txt`、`deck-sync-state.txt`、
-`settings.txt`（本机的主题与触发名）；
+`settings.txt`（本机的主题与触发名）；`extra\` 下只单独同步默认插件 `banlist`、`tierlist`
+的源码（`.cs`、`plugin.txt`、`build.ps1`），插件 DLL、`TierList.txt`、图片和其他插件都跳过；
 同步完打印 `git status`，并把误入的构建产物 / 日志标红提示。
 
 | 用法 | 结果 |
@@ -568,10 +572,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File DeckBuilder\package.ps1
 - 版本号取自 `DeckBuilder\version.txt`（也可以用 `-Version 1.2.3` 覆盖）；
 - 产物：`DeckBuilder\dist\WeissDeckBuilder-<版本>.zip`（约 0.7 MB / 700 KB）；
 - T表（`extra\tierlist`）和禁限表（`extra\banlist`）是**默认插件**，也是**唯一进包的两个插件**：
-  打包前脚本会先跑一遍各自的 `build.ps1` 重编 dll，缺 `plugin.txt` 或 dll 直接报错停下，所以包里
+  源码（`.cs`、`plugin.txt`、`build.ps1`）在仓库里；打包前脚本会先跑一遍各自的 `build.ps1` 重编 dll，缺 `plugin.txt` 或 dll 直接报错停下，所以包里
   一定带着这两个插件。用户解压后打开程序就能看到「T表 / 禁限表」，不用再单独安装；
+- 仓库只跟踪这两个默认插件的源码；运行产物（`BanlistPlugin.dll`、`TierListPlugin.dll`）
+  和用户数据（`TierList.txt`、截图）不进仓库；
 - 打包只认 `package.ps1` 里的 `$defaultPlugins`（`banlist` / `tierlist`）：`extra\` 下其他插件
-  （演练场 `extra\sandbox`，以及以后新加的）一律不进包，脚本会打印「不打包 : …」，打包完还会复查
+  （演练场 `extra\sandbox`、效果词典 `extra\effectdict` 等）一律不进包，脚本会打印「不打包 : …」，打包完还会复查
   压缩包，混进非默认插件直接报错。要分发别的插件请单独给安装包；
 - 每个进包的插件只带 `plugin.txt` + dll（加 `-IncludeSource` 才带 `.cs` 和 `build.ps1`）；
 - 压缩包里只有一个 `DeckBuilder\` 文件夹：`README.md`（用户向说明）、`THIRD_PARTY_NOTICES.md`、`install.ps1`、
@@ -600,7 +606,7 @@ DeckBuilder/
   assets/                   程序图标：ws-emblem.png（官方鸢尾花徽标原图）、make-icon.ps1 + icon-maker.cs（生成器）、WeissDeckBuilder.ico（最终图标，build.ps1 烧进 exe）
   settings.txt              界面主题与触发名称（首次保存时生成；本机设置，不进仓库和发布包）
   extras.log                插件加载失败 / 清单警告的日志（出现失败时才生成；同样不进仓库和发布包）
-  extra/                    附加功能插件，一个文件夹一个插件（tierlist = T表、banlist = 禁限表随包分发；sandbox = 演练场等非默认插件只留本机、不进发布包；模板、备份文件夹以 _ 开头即被忽略）
+  extra/                    附加功能插件，一个文件夹一个插件（tierlist = T表、banlist = 禁限表随包分发；仓库只跟踪这两个默认插件的 .cs / plugin.txt / build.ps1，DLL、TierList.txt、图片不进仓库；sandbox = 演练场、effectdict = 效果词典等非默认插件只留本机、不进发布包；模板、备份文件夹以 _ 开头即被忽略）
   THIRD_PARTY_NOTICES.md    随程序分发的第三方组件许可
   lib/
     SharpCompress.dll       RAR / 7z 解包（MIT，见 THIRD_PARTY_NOTICES.md）

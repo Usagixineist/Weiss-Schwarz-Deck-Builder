@@ -8,6 +8,8 @@
 
     复制是单向的（游戏目录 -> 仓库），且只复制源码、脚本、配置需要的东西：
     构建产物（build、dist、tests\dist、mod\plugin）与本机路径文件不复制。
+    extra 下只同步默认插件 banlist / tierlist 的源码（.cs、plugin.txt、build.ps1），
+    插件 DLL、TierList.txt、图片和其他插件都不复制。
 
 .PARAMETER GameRoot
     游戏目录（含 Weiss Schwarz.exe）。默认取本仓库的上一级目录。
@@ -42,13 +44,22 @@ if ($DryRun) {
 $flags += @('/XD', 'build', 'dist', 'plugin', 'dumps', 'extra',
     '/XF', 'test-results.txt', 'deck-sync-state.txt', 'extras.log')
 
-function Sync-Tree([string]$source, [string]$target) {
+$pluginFlags = @('/E', '/XJ', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+if ($DryRun) {
+    $pluginFlags += '/L'
+}
+$pluginFlags += @('/XF', '*.dll', 'TierList.txt', '*.png', '*.log', '*.bak-*')
+
+function Sync-Tree([string]$source, [string]$target, [string[]]$copyFlags) {
+    if (-not $copyFlags) {
+        $copyFlags = $flags
+    }
     Write-Host ("同步 " + $source + "  ->  " + $target)
     if ($DryRun) {
-        robocopy $source $target @flags
+        robocopy $source $target @copyFlags
     }
     else {
-        robocopy $source $target @flags | Out-Null
+        robocopy $source $target @copyFlags | Out-Null
     }
     if ($LASTEXITCODE -ge 8) {
         throw ("robocopy 失败：" + $source + "（exit " + $LASTEXITCODE + "）")
@@ -58,6 +69,16 @@ function Sync-Tree([string]$source, [string]$target) {
 Sync-Tree (Join-Path $GameRoot 'DeckBuilder') (Join-Path $repoRoot 'DeckBuilder')
 Sync-Tree (Join-Path $GameRoot 'BepInEx\plugins') (Join-Path $repoRoot 'BepInEx\plugins')
 Sync-Tree (Join-Path $GameRoot 'BepInEx\config') (Join-Path $repoRoot 'BepInEx\config')
+
+# extra 下只同步两个默认插件的源码：不复制 DLL、TierList.txt、图片和其他插件
+foreach ($pluginName in @('banlist', 'tierlist')) {
+    $source = Join-Path (Join-Path $GameRoot 'DeckBuilder\extra') $pluginName
+    if (-not (Test-Path -LiteralPath $source)) {
+        Write-Host ("跳过默认插件（游戏目录里没有）：" + $source) -ForegroundColor Yellow
+        continue
+    }
+    Sync-Tree $source (Join-Path (Join-Path $repoRoot 'DeckBuilder\extra') $pluginName) $pluginFlags
+}
 
 Write-Host ''
 Write-Host "完成。检查改动：" -ForegroundColor Green
